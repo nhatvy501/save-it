@@ -1,0 +1,14 @@
+{
+  "name": "Save it!!",
+  "short_name": "Save it!!",
+  "description": "Chụp món vừa mua, ghi số tiền, biết mình tiêu vào đâu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF1F6",
+  "theme_color": "#FFD23F",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
