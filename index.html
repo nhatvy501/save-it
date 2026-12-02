@@ -195,7 +195,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .segb[aria-pressed="true"]{color:var(--fg)}
 .sbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 .sh-foot{flex:none;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--surface)}
-.shot{position:relative;display:block;width:min(100%,44vh);margin:0 auto;aspect-ratio:1/1;max-width:100%;cursor:pointer;border-radius:16px;overflow:hidden;background:var(--surface-2)}
+.shot{position:relative;display:block;width:100%;margin:0;aspect-ratio:1/1;max-width:100%;cursor:pointer;border-radius:16px;overflow:hidden;background:var(--surface-2)}
 .shot img{display:block;width:100%;height:100%;object-fit:contain}
 .shot.empty{display:grid;place-items:center;align-content:center;gap:8px;background:transparent;border:2px dashed var(--line)}
 .shot .hint{max-width:26ch;padding:0 16px;text-align:center;font-size:14px;color:var(--muted)}
@@ -211,6 +211,26 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .authv.chk .aform{visibility:hidden}
 .shot.live{background:#000;cursor:pointer}
 .shot.live video{display:block;width:100%;height:100%;object-fit:cover}
+.cambox{position:relative;width:min(100%,44vh);margin:0 auto}
+.panel:not(.live) .cambox{width:min(100%,24vh)}
+.cambox .drop{position:absolute;top:6px;right:6px;z-index:2;width:36px;height:36px;background:rgba(10,14,24,.55);border:0;color:#fff}
+.panel.live .cambox .drop{display:none}
+.panel:not(.live) .tag.lg{left:8px;bottom:8px;padding:4px 8px 4px 14px;font-size:15px}
+.camrow .skip{justify-self:end;margin:0}
+.panel.live #detail,.panel.live .sh-foot{display:none}
+.panel:not(.live) .camrow{display:none}
+.panel.typing .kp{display:none}
+.money .in.amt{display:flex;align-items:center;line-height:1}
+.amt:empty::before{content:"0";color:var(--muted)}
+.chips.row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips.row::-webkit-scrollbar{display:none}
+.chips.row .chip{flex:none}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:48px;gap:8px}
+.kk{position:relative;overflow:hidden;border:0;border-radius:14px;background:var(--surface-2);color:var(--fg);font:600 21px var(--font-display);cursor:pointer;-webkit-user-select:none;user-select:none}
+.kk.op{color:var(--muted)}
+.kk.z{grid-column:span 2}
+.kk.go{grid-row:span 2;background:var(--accent);color:var(--on-accent);font:700 17px var(--font-body)}
+.kk.go:disabled{opacity:.4;cursor:not-allowed}
 .rb.l{justify-self:start}.rb.r{justify-self:end}
 .shutter{position:relative;overflow:hidden;display:grid;place-items:center;width:68px;height:68px;border:4px solid var(--ink);border-radius:50%;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -253,8 +273,9 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 /* Hiệu ứng khi thao tác (tắt nếu máy bật "Giảm chuyển động") */
 .ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
-  .btn,.chip,.fab,.k,.x,.acard,.segb,.done,.tile,.rb,.shutter{transition:transform .14s ease,background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease}
+  .btn,.chip,.fab,.k,.x,.acard,.segb,.done,.tile,.rb,.shutter,.kk{transition:transform .14s ease,background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease}
   .btn:active,.chip:active,.k:active,.x:active,.acard:active,.done:active,.rb:active{transform:scale(.95)}
+  .kk:active{transform:scale(.93)}
   .shutter:active{transform:scale(.88)}
   .tile:active{transform:scale(.97)}
   .fab:active{transform:translateX(-50%) scale(.95)}
@@ -361,38 +382,35 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 
     <div class="sbody" id="sbody">
       <div id="grpPhoto">
-        <div id="shot"></div>
+        <div class="cambox">
+          <div id="shot"></div>
+          <button class="rb drop" id="btnDrop" type="button" aria-label="Chụp lại"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
         <div class="camrow">
           <button class="rb l" id="btnLib" type="button" aria-label="Chọn ảnh có sẵn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg></button>
           <button class="shutter" id="btnCam" type="button" aria-label="Chụp ảnh"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-          <button class="rb r" id="btnDrop" type="button" aria-label="Bỏ ảnh này"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button class="linkbtn skip" id="btnSkip" type="button">Không ảnh</button>
         </div>
       </div>
-
+      <div id="detail">
       <div class="g">
-        <div class="lblrow"><label class="lbl" for="fAmt">Số tiền</label><button class="done" id="btnDone" type="button" hidden>Xong</button></div>
-        <div class="money">
-          <div class="field">
-            <input class="in" id="fAmt" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="0">
-            <span class="cur">₫</span>
-          </div>
-          <button class="k" id="btnK" type="button" aria-label="Thêm ba số không">000</button>
-        </div>
+        <span class="lbl">Số tiền</span>
+        <div class="money"><div class="field"><output class="in amt" id="fAmt" aria-live="polite"></output><span class="cur">₫</span></div></div>
       </div>
 
       <div class="g" id="grpCat">
         <span class="lbl" id="catLbl">Danh mục</span>
-        <div class="chips" id="chips" role="group" aria-labelledby="catLbl"></div>
+        <div class="chips row" id="chips" role="group" aria-labelledby="catLbl"></div>
       </div>
 
       <div class="g" id="grpAcct">
         <span class="lbl" id="acctLbl">Tài khoản</span>
-        <div class="chips" id="acctChips" role="group" aria-labelledby="acctLbl"></div>
+        <div class="chips row" id="acctChips" role="group" aria-labelledby="acctLbl"></div>
       </div>
 
       <div class="g">
         <label class="lbl" for="fNote" id="noteLbl">Mua gì vậy?</label>
-        <input class="in" id="fNote" type="text" maxlength="80" autocomplete="off" placeholder="Ví dụ: ly cà phê sáng">
+        <input class="in" id="fNote" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Ví dụ: ly cà phê sáng">
       </div>
 
       <div class="g">
@@ -412,10 +430,19 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
     </div>
+      </div>
 
     <div class="sh-foot">
       <p class="msg" id="msg" role="status"></p>
-      <button class="btn primary" id="btnSave" type="button" disabled>Lưu khoản chi</button>
+      <div class="kp" id="kp">
+        <button class="kk" type="button" data-k="7">7</button><button class="kk" type="button" data-k="8">8</button><button class="kk" type="button" data-k="9">9</button>
+        <button class="kk op" type="button" data-k="b" aria-label="Xóa số cuối"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+        <button class="kk" type="button" data-k="4">4</button><button class="kk" type="button" data-k="5">5</button><button class="kk" type="button" data-k="6">6</button>
+        <button class="kk op" type="button" data-k="C">C</button>
+        <button class="kk" type="button" data-k="1">1</button><button class="kk" type="button" data-k="2">2</button><button class="kk" type="button" data-k="3">3</button>
+        <button class="kk go" id="btnSave" type="button" disabled>Lưu</button>
+        <button class="kk z" type="button" data-k="0">0</button><button class="kk" type="button" data-k="000">000</button>
+      </div>
     </div>
   </div>
 </div>
@@ -463,7 +490,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 
   const TITLE_NEW = { out: 'Khoản chi mới', in: 'Cộng tiền vào ví', move: 'Chuyển tiền' };
   const TITLE_EDIT = { out: 'Sửa khoản chi', in: 'Sửa khoản tiền vào', move: 'Sửa khoản chuyển' };
-  const SAVE_TXT = { out: 'Lưu khoản chi', in: 'Cộng vào ví', move: 'Chuyển tiền' };
+  const SAVE_TXT = { out: 'Lưu', in: 'Cộng', move: 'Chuyển' };
   const NOTE_LBL = { out: 'Mua gì vậy?', in: 'Ghi chú (ai đưa, mượn của ai…)', move: 'Ghi chú' };
   const NOTE_PH = { out: 'Ví dụ: ly cà phê sáng', in: 'Ví dụ: mượn anh Nam, em đưa tiền ăn', move: 'Ví dụ: rút tiền ở ATM' };
   const TOAST_NEW = { out: 'Đã lưu', in: 'Đã cộng vào ví', move: 'Đã chuyển tiền' };
@@ -833,7 +860,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   function updateSave() {
     const b = $('btnSave');
     b.disabled = !sh || sh.busy || sh.proc || sh.amount <= 0;
-    b.textContent = sh && sh.busy ? 'Đang lưu…' : (sh && sh.mode === 'edit' ? 'Lưu thay đổi' : SAVE_TXT[sh ? sh.type : 'out']);
+    b.textContent = sh && sh.busy ? 'Đang lưu…' : (sh && sh.mode === 'edit' ? 'Lưu' : SAVE_TXT[sh ? sh.type : 'out']);
   }
 
   const cam = { stream: null, starting: false, failed: false };
@@ -852,7 +879,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     cam.starting = true;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
-      if (!sh || hasPhoto() || sh.type === 'move') s.getTracks().forEach((t) => t.stop());
+      if (!sh || hasPhoto() || sh.skip || sh.type === 'move') s.getTracks().forEach((t) => t.stop());
       else { cam.stream = s; attachCam(); }
     } catch (err) {
       cam.failed = true;
@@ -892,9 +919,11 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     if (hasPhoto()) {
       if (sh.url) { URL.revokeObjectURL(sh.url); sh.url = null; sh.blob = null; }
       sh.retake = true;
+      sh.skip = false;
       drawShot();
       return;
     }
+    if (sh.skip && sh.type !== 'move') { sh.skip = false; drawShot(); return; }
     $('inCam').click();
   }
 
@@ -902,19 +931,20 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     const src = sh.url || (sh.entry && !sh.retake ? photoSrc(sh.entry) : '');
     const p = tagParts(sh.type, sh.amount);
     const tag = '<span class="tag lg' + p.cls + '" id="liveTag">' + p.html + '</span>';
-    const live = !hasPhoto() && !cam.failed && sh.type !== 'move';
+    const live = !hasPhoto() && !cam.failed && !sh.skip && sh.type !== 'move';
+    $('panel').classList.toggle('live', live);
+    if (!live) $('sbody').scrollTop = 0;
     if (live) {
       $('shot').innerHTML = '<span class="shot live"><video id="camv" playsinline muted autoplay></video>' + tag + '</span>';
       if (cam.stream) attachCam(); else startCam();
     } else {
       stopCam();
-      const hint = 'Không mở được camera. Chạm để chụp bằng máy ảnh, hoặc chọn ảnh ở nút bên trái.';
+      const hint = sh.skip ? 'Chạm để chụp ảnh' : 'Không mở được camera. Chạm để chụp bằng máy ảnh.';
       $('shot').innerHTML = src
         ? '<span class="shot"><img src="' + esc(src) + '" alt="Ảnh của giao dịch">' + tag + '</span>'
         : '<span class="shot empty"><svg class="hico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg><span class="hint">' + hint + '</span>' + tag + '</span>';
     }
-    $('btnDrop').style.visibility = sh.blob ? 'visible' : 'hidden';
-    $('btnDrop').setAttribute('aria-label', 'Bỏ ảnh này, chụp lại');
+    $('btnDrop').style.visibility = (sh.blob || (sh.entry && sh.entry.photo && !sh.retake)) ? 'visible' : 'hidden';
   }
 
   function drawChips() {
@@ -990,7 +1020,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     if (id && !e) return;
     const t = e ? typeOf(e) : (type || 'out');
     sh = {
-      mode: e ? 'edit' : 'new', retake: false, type: t, entry: e, blob: null, url: null, busy: false, proc: false,
+      mode: e ? 'edit' : 'new', retake: false, skip: e ? !e.photo : t !== 'out', type: t, entry: e, blob: null, url: null, busy: false, proc: false,
       amount: e ? e.amount : 0,
       cat: e ? (e.cat || 'Khác') : defaultCat(t),
       acct: e ? (e.acct || null) : (t === 'move' ? 'bank' : lastAcct())
@@ -1016,6 +1046,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   function setType(t) {
     if (!sh || sh.mode === 'edit' || sh.type === t) return;
     sh.type = t;
+    if (!sh.blob) sh.skip = t !== 'out';
     sh.cat = defaultCat(t);
     if (t === 'move' && sh.acct !== 'bank' && sh.acct !== 'cash') sh.acct = 'bank';
     applyType();
@@ -1025,6 +1056,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     if (!sh) return;
     clearBlob();
     stopCam();
+    $('panel').classList.remove('live', 'typing');
     sh = null;
     $('sheet').hidden = true;
     document.body.classList.remove('lock');
@@ -1146,15 +1178,20 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   $('btnLib').addEventListener('click', () => $('inLib').click());
   $('inCam').addEventListener('change', () => onPick($('inCam')));
   $('inLib').addEventListener('change', () => onPick($('inLib')));
-  $('btnDrop').addEventListener('click', () => { clearBlob(); sh.retake = true; drawShot(); });
+  $('btnDrop').addEventListener('click', () => { clearBlob(); sh.retake = true; sh.skip = false; drawShot(); });
+  $('btnSkip').addEventListener('click', () => { if (sh) { sh.skip = true; drawShot(); } });
 
-  $('fAmt').addEventListener('input', () => {
-    const digits = $('fAmt').value.replace(/\D/g, '').slice(0, 11);
-    setAmount(digits ? parseInt(digits, 10) : 0);
-  });
-  $('fAmt').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('fNote').focus(); } });
-  $('btnK').addEventListener('click', () => {
-    if (sh && sh.amount > 0 && sh.amount < 100000000) setAmount(sh.amount * 1000);
+  $('kp').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.kk[data-k]');
+    if (!b || !sh) return;
+    const k = b.dataset.k;
+    let n = sh.amount;
+    if (k === 'C') n = 0;
+    else if (k === 'b') n = Math.floor(n / 10);
+    else if (k === '000') n = n * 1000;
+    else n = n * 10 + Number(k);
+    if (n > 99999999999) return;
+    setAmount(n);
   });
 
   function pickChip(group, attr, key) {
@@ -1191,7 +1228,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   // Gợn sóng loang ra từ chỗ ngón tay chạm vào nút
   document.addEventListener('pointerdown', (ev) => {
     if (reduce || !ev.target.closest) return;
-    const b = ev.target.closest('.btn,.chip,.k,.x,.acard,.segb,.fab,.done,.rb,.shutter');
+    const b = ev.target.closest('.btn,.chip,.k,.x,.acard,.segb,.fab,.done,.rb,.shutter,.kk');
     if (!b || b.disabled) return;
     const r = b.getBoundingClientRect();
     const size = Math.max(r.width, r.height) * 2.2;
@@ -1224,14 +1261,13 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     window.visualViewport.addEventListener('scroll', fitSheet);
   }
 
-  // Bàn phím số của iPhone không có phím xong, nên thêm nút "Xong" khi đang gõ số tiền.
-  let doneTimer = null;
-  $('fAmt').addEventListener('focus', () => { clearTimeout(doneTimer); $('btnDone').hidden = false; });
-  $('fAmt').addEventListener('blur', () => { doneTimer = setTimeout(() => { $('btnDone').hidden = true; }, 250); });
-  $('btnDone').addEventListener('click', () => $('fAmt').blur());
-  ['fAmt', 'fNote'].forEach((id) => {
-    $(id).addEventListener('focus', () => setTimeout(() => { if ($(id).scrollIntoView) $(id).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300));
+  // Bàn phím số tự vẽ nằm ở cuối bảng. Khi gõ ghi chú thì ẩn nó đi để nhường chỗ cho bàn phím chữ.
+  $('fNote').addEventListener('focus', () => {
+    $('panel').classList.add('typing');
+    setTimeout(() => { if ($('fNote').scrollIntoView) $('fNote').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300);
   });
+  $('fNote').addEventListener('blur', () => $('panel').classList.remove('typing'));
+  $('fNote').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('fNote').blur(); } });
 
   /* ---------- Đăng nhập và khởi động ---------- */
   let authMode = 'in';
