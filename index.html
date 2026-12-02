@@ -212,12 +212,19 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .shot.live{background:#000;cursor:pointer}
 .shot.live video{display:block;width:100%;height:100%;object-fit:cover}
 .cambox{position:relative;width:min(100%,44vh);margin:0 auto}
-.panel:not(.live) .cambox{width:min(100%,24vh)}
 .cambox .drop{position:absolute;top:6px;right:6px;z-index:2;width:36px;height:36px;background:rgba(10,14,24,.55);border:0;color:#fff}
 .panel.live .cambox .drop{display:none}
 .panel:not(.live) .tag.lg{left:8px;bottom:8px;padding:4px 8px 4px 14px;font-size:15px}
 .camrow .skip{justify-self:end;margin:0}
-.panel.live #detail,.panel.live .sh-foot{display:none}
+.hero2{display:block}
+.panel:not(.live):not(.nophoto) .hero2{display:grid;grid-template-columns:min(36%,150px) 1fr;gap:12px;align-items:start}
+.panel:not(.live) .cambox{width:100%}
+.sumcol{display:grid;gap:10px}
+.sumcol .money .in.amt{min-height:56px;font-size:26px;padding-right:34px}
+.sumcol .cur{right:12px;font-size:17px}
+.panel.live .sumcol,.panel.live #detail,.panel.live .sh-foot{display:none}
+#detail .g:first-child{margin-top:16px}
+#detail .g{margin-top:14px}
 .panel:not(.live) .camrow{display:none}
 .panel.typing .kp{display:none}
 .money .in.amt{display:flex;align-items:center;line-height:1}
@@ -381,6 +388,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     </div>
 
     <div class="sbody" id="sbody">
+      <div class="hero2">
       <div id="grpPhoto">
         <div class="cambox">
           <div id="shot"></div>
@@ -392,11 +400,14 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
           <button class="linkbtn skip" id="btnSkip" type="button">Không ảnh</button>
         </div>
       </div>
-      <div id="detail">
-      <div class="g">
-        <span class="lbl">Số tiền</span>
-        <div class="money"><div class="field"><output class="in amt" id="fAmt" aria-live="polite"></output><span class="cur">₫</span></div></div>
+      <div class="sumcol">
+        <div class="money"><div class="field"><output class="in amt" id="fAmt" aria-live="polite" aria-label="Số tiền"></output><span class="cur">₫</span></div></div>
+        <label class="vh" for="fNote" id="noteLbl">Mua gì vậy?</label>
+        <input class="in" id="fNote" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Ví dụ: ly cà phê sáng">
       </div>
+      </div>
+      <div id="detail">
+      
 
       <div class="g" id="grpCat">
         <span class="lbl" id="catLbl">Danh mục</span>
@@ -408,10 +419,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
         <div class="chips row" id="acctChips" role="group" aria-labelledby="acctLbl"></div>
       </div>
 
-      <div class="g">
-        <label class="lbl" for="fNote" id="noteLbl">Mua gì vậy?</label>
-        <input class="in" id="fNote" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Ví dụ: ly cà phê sáng">
-      </div>
+      
 
       <div class="g">
         <label class="lbl" for="fDate">Ngày</label>
@@ -967,6 +975,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     $('segWrap').hidden = sh.mode === 'edit';
     $('sheetTitle').textContent = (sh.mode === 'edit' ? TITLE_EDIT : TITLE_NEW)[t];
     $('grpPhoto').hidden = t === 'move';
+    $('panel').classList.toggle('nophoto', t === 'move');
     $('grpCat').hidden = t === 'move';
     $('catLbl').textContent = t === 'in' ? 'Nguồn tiền' : 'Danh mục';
     $('acctLbl').textContent = t === 'move' ? 'Chiều chuyển' : 'Tài khoản';
@@ -1056,7 +1065,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     if (!sh) return;
     clearBlob();
     stopCam();
-    $('panel').classList.remove('live', 'typing');
+    $('panel').classList.remove('live', 'typing', 'nophoto');
     sh = null;
     $('sheet').hidden = true;
     document.body.classList.remove('lock');
