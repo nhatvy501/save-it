@@ -214,6 +214,18 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .aform{display:grid;gap:14px}
 .aform h2{font:700 22px/1.2 var(--font-display)}
 .authv.chk .aform{visibility:hidden}
+.atabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.atabs button{min-height:44px;border:0;border-radius:10px;background:none;font:600 15px var(--font-body);color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.atabs button.on{background:var(--accent);color:var(--on-accent)}
+.abanner{display:none;padding:10px 12px;border-radius:12px;background:var(--accent);color:var(--on-accent);font:600 14px/1.35 var(--font-body)}
+.authv.up .abanner{display:block}
+.authv.up .aform{padding:16px;border-radius:18px;border:2px solid var(--accent)}
+.aonly{display:none}
+.authv.up .aonly{display:block}
+.ahint{margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted)}
+.authv.up .aform{animation:apop .28s ease}
+@keyframes apop{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.authv.up .aform{animation:none}}
 .shot.live{background:#000;cursor:pointer}
 .shot.live video{display:block;width:100%;height:100%;object-fit:cover}
 .cambox{position:relative;width:min(100%,44vh);margin:0 auto}
@@ -369,13 +381,18 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   <div class="box">
     <div class="bw"><h1 class="brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect class="t" x="1" y="1" width="22" height="22" rx="7"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--on-accent)"><path stroke-width="2.2" d="M15.6 8.6c-.8-1.2-2-1.8-3.6-1.8-2.2 0-3.6 1.1-3.6 2.7 0 3.9 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.9 2.9-1.8 0-3.2-.7-4.1-1.9"/><path stroke-width="2" d="M12 4.2v1.9M12 17.7v2.1"/></g></svg>Save it!!</h1><p class="by">made by dybez</p></div>
     <form id="authForm" class="aform" novalidate>
+      <div class="atabs" role="tablist" aria-label="Chọn đăng nhập hoặc tạo tài khoản">
+        <button type="button" id="tabIn" role="tab" class="on" aria-selected="true">Đăng nhập</button>
+        <button type="button" id="tabUp" role="tab" aria-selected="false">Tạo tài khoản</button>
+      </div>
+      <p class="abanner" id="aBanner">✨ Bạn đang TẠO TÀI KHOẢN MỚI. Chọn tên đăng nhập và mật khẩu bên dưới.</p>
       <h2 id="aTitle">Đăng nhập</h2>
-      <p class="sub">Chụp món vừa mua, ghi số tiền, biết mình tiêu vào đâu.</p>
-      <div><label class="lbl" for="aEmail">Email</label><input class="in" id="aEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" placeholder="ten@email.com"></div>
+      <p class="sub" id="aSub">Chụp món vừa mua, ghi số tiền, biết mình tiêu vào đâu.</p>
+      <div><label class="lbl" for="aUser">Tên đăng nhập</label><input class="in" id="aUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="vd: vy_dybez"><p class="ahint aonly">3 đến 20 ký tự: chữ không dấu, số, dấu _ hoặc dấu chấm.</p></div>
       <div><label class="lbl" for="aPw">Mật khẩu</label><input class="in" id="aPw" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự"></div>
+      <div class="aonly"><label class="lbl" for="aPw2">Nhập lại mật khẩu</label><input class="in" id="aPw2" type="password" autocomplete="new-password" placeholder="Gõ lại mật khẩu cho chắc"><p class="ahint">Không dùng email nên không lấy lại được mật khẩu. Nhớ kỹ nha.</p></div>
       <p class="msg" id="aMsg" role="status"></p>
       <button class="btn primary" id="aGo" type="submit">Đăng nhập</button>
-      <button class="linkbtn" id="aSwitch" type="button">Chưa có tài khoản? Tạo tài khoản</button>
     </form>
   </div>
 </div>
@@ -1327,45 +1344,78 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   let authMode = 'in';
   let authBusy = false;
 
+  const USER_DOMAIN = '@saveit-dybez.com';
+  /* Tên đăng nhập -> email giả (Supabase bắt buộc có email). Ai gõ email thật (có @) thì giữ nguyên, để tài khoản cũ vẫn vào được. */
+  function userToEmail(u) {
+    u = String(u || '').trim().toLowerCase();
+    return u.indexOf('@') >= 0 ? u : u + USER_DOMAIN;
+  }
+  function checkUser(u) {
+    u = String(u || '').trim().toLowerCase();
+    if (u.indexOf('@') >= 0) return '';
+    if (!u) return 'Nhập tên đăng nhập nhé.';
+    if (u.length < 3 || u.length > 20) return 'Tên đăng nhập dài 3 đến 20 ký tự.';
+    if (!/^[a-z0-9_.]+$/.test(u)) return 'Tên chỉ dùng chữ không dấu, số, dấu _ và dấu chấm.';
+    return '';
+  }
+
   function authText(m) {
     m = String(m || '');
-    if (/invalid login/i.test(m)) return 'Sai email hoặc mật khẩu.';
-    if (/already registered|already been registered/i.test(m)) return 'Email này đã có tài khoản, hãy đăng nhập.';
+    if (/invalid login/i.test(m)) return 'Sai tên đăng nhập hoặc mật khẩu.';
+    if (/already registered|already been registered/i.test(m)) return 'Tên này có người dùng rồi, chọn tên khác nhé.';
     if (/at least/i.test(m)) return 'Mật khẩu cần ít nhất 6 ký tự.';
-    if (/valid email|invalid email/i.test(m)) return 'Email chưa đúng.';
+    if (/valid email|invalid email|email address/i.test(m)) return 'Tên đăng nhập này chưa dùng được, thử tên khác nhé.';
     if (/rate limit|too many/i.test(m)) return 'Thử nhiều quá, đợi một lát rồi thử lại nhé.';
-    if (/confirm/i.test(m)) return 'Cần xác nhận email trước khi đăng nhập.';
+    if (/confirm/i.test(m)) return 'Tài khoản chưa được xác nhận.';
     if (/fetch|network/i.test(m)) return 'Không kết nối được mạng.';
     return 'Chưa đăng nhập được, thử lại nhé.';
   }
 
   function drawAuth() {
     const up = authMode === 'up';
+    $('auth').classList.toggle('up', up);
+    $('tabIn').classList.toggle('on', !up); $('tabIn').setAttribute('aria-selected', String(!up));
+    $('tabUp').classList.toggle('on', up); $('tabUp').setAttribute('aria-selected', String(up));
     $('aGo').textContent = authBusy ? 'Đang xử lý…' : (up ? 'Tạo tài khoản' : 'Đăng nhập');
     $('aGo').disabled = authBusy;
-    $('aSwitch').textContent = up ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản';
     $('aPw').autocomplete = up ? 'new-password' : 'current-password';
-    $('aTitle').textContent = up ? 'Tạo tài khoản' : 'Đăng nhập';
+    $('aTitle').textContent = up ? 'Tạo tài khoản mới' : 'Đăng nhập';
+    $('aSub').hidden = up;
+  }
+
+  function setAuthMode(m) {
+    if (authBusy || authMode === m) return;
+    authMode = m;
+    $('aMsg').textContent = ''; $('aMsg').className = 'msg';
+    $('aPw').value = ''; $('aPw2').value = '';
+    drawAuth();
+    $('aUser').focus({ preventScroll: true });
   }
 
   async function onAuthSubmit(ev) {
     ev.preventDefault();
     if (authBusy) return;
-    const email = $('aEmail').value.trim();
+    const up = authMode === 'up';
+    const user = $('aUser').value.trim();
     const pw = $('aPw').value;
     const m = $('aMsg');
-    m.className = 'msg';
+    m.className = 'msg err';
     m.textContent = '';
-    if (!email || pw.length < 6) { m.className = 'msg err'; m.textContent = !email ? 'Nhập email nhé.' : 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+    const bad = checkUser(user);
+    if (bad) { m.textContent = bad; return; }
+    if (pw.length < 6) { m.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+    if (up && pw !== $('aPw2').value) { m.textContent = 'Hai lần nhập mật khẩu chưa giống nhau.'; return; }
+    m.className = 'msg';
     authBusy = true; drawAuth();
     try {
+      const email = userToEmail(user);
       let r;
-      if (authMode === 'up') r = await sb.auth.signUp({ email: email, password: pw });
+      if (up) r = await sb.auth.signUp({ email: email, password: pw });
       else r = await sb.auth.signInWithPassword({ email: email, password: pw });
       if (r.error) throw r.error;
-      if (authMode === 'up' && !(r.data && r.data.session)) {
+      if (up && !(r.data && r.data.session)) {
         authMode = 'in';
-        m.textContent = 'Đã gửi email xác nhận. Mở email, bấm link, rồi quay lại đăng nhập.';
+        m.textContent = 'Tạo xong rồi. Giờ đăng nhập nhé.';
       }
     } catch (err) {
       m.className = 'msg err';
@@ -1379,7 +1429,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
       if (uid === session.user.id && (state.loaded || loading)) return;
       uid = session.user.id;
       $('auth').hidden = true;
-      $('aPw').value = '';
+      $('aPw').value = ''; $('aPw2').value = '';
       loading = true;
       setStatus('boot');
       loadAll().catch(() => setStatus('offline')).then(() => { loading = false; });
@@ -1408,7 +1458,8 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     try { await sb.auth.signOut(); } catch (e) { /* bỏ qua */ }
   });
   $('authForm').addEventListener('submit', onAuthSubmit);
-  $('aSwitch').addEventListener('click', () => { authMode = authMode === 'in' ? 'up' : 'in'; $('aMsg').textContent = ''; drawAuth(); });
+  $('tabIn').addEventListener('click', () => setAuthMode('in'));
+  $('tabUp').addEventListener('click', () => setAuthMode('up'));
   window.addEventListener('online', () => { if (uid && !loading) loadAll().catch(() => {}); });
 
   function boot() {
