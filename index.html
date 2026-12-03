@@ -95,9 +95,12 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .bars-h b{font:600 13px var(--font-display);color:var(--hero-fg);font-variant-numeric:tabular-nums}
 .bars-h b .d{margin-left:1px;font-size:.8em;font-weight:500;color:var(--hero-muted)}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:84px;margin-top:10px}
-.bars .b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.bars .b{appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
 .bars .b i{display:block;width:100%;max-width:30px;min-height:4px;border-radius:7px;background:var(--hero-bar)}
 .bars .b.now i{background:var(--accent)}
+.bars .b:active i{filter:brightness(1.4)}
+.day{scroll-margin-top:14px;border-radius:18px}
+.day.flash{margin:-8px;padding:8px}
 .bars .b em{font:500 11px/1 var(--font-body);font-style:normal;color:var(--hero-muted)}
 .bars .b.now em{font-weight:600;color:var(--hero-fg)}
 
@@ -293,6 +296,8 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   .tile.new{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--d,0)*50ms)}
   @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
   .bars.grow .b i{transform-origin:bottom;animation:grow .65s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--d,0)*55ms)}
+  .day.flash{animation:dayflash 1.6s ease-out}
+  @keyframes dayflash{0%,25%{background:rgba(255,210,63,.4)}100%{background:rgba(255,210,63,0)}}
   @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
   .seg::before{transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
   .sheet:not([hidden]){animation:fade .2s ease-out}
@@ -780,7 +785,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
       $('weekSum').innerHTML = numHTML(total);
       $('bars').setAttribute('aria-label', 'Chi tiêu 7 ngày gần nhất, tổng ' + nf.format(total) + ' đồng');
       $('bars').classList.toggle('grow', !barsAnimated);
-      $('bars').innerHTML = days.map((d, i) => '<span class="b' + (d.now ? ' now' : '') + '"><i style="--d:' + i + ';height:' + (d.sum ? Math.max(6, Math.round(d.sum / max * 56)) : 4) + 'px"></i><em>' + d.wd + '</em></span>').join('');
+      $('bars').innerHTML = days.map((d, i) => '<button type="button" class="b' + (d.now ? ' now' : '') + '" data-k="' + d.k + '" aria-label="' + d.wd + ' ' + Number(d.k.slice(8)) + '/' + Number(d.k.slice(5, 7)) + ': ' + nf.format(d.sum) + ' đồng. Bấm để xem các khoản chi hôm đó"><i style="--d:' + i + ';height:' + (d.sum ? Math.max(6, Math.round(d.sum / max * 56)) : 4) + 'px"></i><em>' + d.wd + '</em></button>').join('');
       barsAnimated = true;
     } else {
       setVs('wkVs', null);
@@ -818,7 +823,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
       const name = g.k === today ? 'Hôm nay' : g.k === yest ? 'Hôm qua' : LONG[d.getDay()];
       const sums = (g.out ? '<span class="sum">' + numHTML(g.out) + '</span>' : '')
         + (g.inc ? '<span class="sum inc">+' + numHTML(g.inc) + '</span>' : '');
-      return '<section><div class="day-h"><h2>' + name + '<span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></h2>'
+      return '<section class="day" data-day="' + g.k + '"><div class="day-h"><h2>' + name + '<span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></h2>'
         + '<span class="sums">' + sums + '</span></div>'
         + '<div class="grid">' + g.items.map(tileHTML).join('') + '</div></section>';
     }).join('');
@@ -871,24 +876,36 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     b.textContent = sh && sh.busy ? 'Đang lưu…' : (sh && sh.mode === 'edit' ? 'Lưu' : SAVE_TXT[sh ? sh.type : 'out']);
   }
 
-  const cam = { stream: null, starting: false, failed: false };
+  const cam = { stream: null, starting: false, failed: false, timer: 0 };
   const hasPhoto = () => !!sh && !!(sh.url || (sh.entry && sh.entry.photo && !sh.retake));
 
-  function stopCam() {
+  const camAlive = () => { const t = cam.stream && cam.stream.getVideoTracks()[0]; return !!(t && t.readyState === 'live'); };
+  // Thả camera hẳn (khi rời app hoặc camera bị hỏng).
+  function releaseCam() {
+    clearTimeout(cam.timer);
     if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); cam.stream = null; }
   }
+  // Giữ camera mở thêm 3 phút để lần chụp tiếp theo không bị iPhone hỏi quyền lại.
+  function stopCam() {
+    clearTimeout(cam.timer);
+    if (cam.stream) cam.timer = setTimeout(releaseCam, 180000);
+  }
   function attachCam() {
+    clearTimeout(cam.timer);
     const v = $('camv');
     if (v && cam.stream) { v.srcObject = cam.stream; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   }
   async function startCam() {
-    if (cam.stream || cam.starting || cam.failed) return;
+    if (cam.starting || cam.failed) return;
+    if (cam.stream) {
+      if (camAlive()) { attachCam(); return; }
+      releaseCam();
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cam.failed = true; drawShot(); return; }
     cam.starting = true;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
-      if (!sh || hasPhoto() || sh.skip || sh.type === 'move') s.getTracks().forEach((t) => t.stop());
-      else { cam.stream = s; attachCam(); }
+      cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+      if (sh && !hasPhoto() && !sh.skip && sh.type !== 'move') attachCam(); else stopCam();
     } catch (err) {
       cam.failed = true;
       cam.starting = false;
@@ -944,7 +961,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     if (!live) $('sbody').scrollTop = 0;
     if (live) {
       $('shot').innerHTML = '<span class="shot live"><video id="camv" playsinline muted autoplay></video>' + tag + '</span>';
-      if (cam.stream) attachCam(); else startCam();
+      if (camAlive()) attachCam(); else startCam();
     } else {
       stopCam();
       const hint = sh.skip ? 'Chạm để chụp ảnh' : 'Không mở được camera. Chạm để chụp bằng máy ảnh.';
@@ -1156,12 +1173,29 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   $('sheet').addEventListener('click', (ev) => { if (ev.target === $('sheet') && !isDirty()) closeSheet(); });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sh && !sh.busy) closeSheet(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden) { releaseCam(); return; }
     render();
-    if (sh && cam.stream) {
-      const t = cam.stream.getVideoTracks()[0];
-      if (!t || t.readyState === 'ended') { stopCam(); drawShot(); }
+    if (sh && $('panel').classList.contains('live')) drawShot();
+  });
+
+  // Bấm một cột trên biểu đồ thì cuộn xuống đúng ngày đó trong danh sách ảnh.
+  $('bars').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.b[data-k]');
+    if (!b) return;
+    const k = b.dataset.k;
+    const find = () => $('feed').querySelector('.day[data-day="' + k + '"]');
+    let el = find();
+    if (!el && state.filter !== 'all') { state.filter = 'all'; render(); el = find(); }
+    if (!el) {
+      const d = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8)));
+      toast(LONG[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' chưa có khoản nào');
+      return;
     }
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1700);
   });
 
   $('feed').addEventListener('click', (ev) => {
