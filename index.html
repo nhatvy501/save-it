@@ -94,13 +94,15 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .bars-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:20px;font-size:12px;color:var(--hero-muted)}
 .bars-h b{font:600 13px var(--font-display);color:var(--hero-fg);font-variant-numeric:tabular-nums}
 .bars-h b .d{margin-left:1px;font-size:.8em;font-weight:500;color:var(--hero-muted)}
-.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:84px;margin-top:10px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:104px;margin-top:10px}
 .bars .b{appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
 .bars .b i{display:block;width:100%;max-width:30px;min-height:4px;border-radius:7px;background:var(--hero-bar)}
 .bars .b.now i{background:var(--accent)}
 .bars .b:active i{filter:brightness(1.4)}
 .day{scroll-margin-top:14px;border-radius:18px}
 .day.flash{margin:-8px;padding:8px}
+.bars .b .v{font:600 11px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--hero-muted);white-space:nowrap;letter-spacing:-.02em;min-height:11px}
+.bars .b.now .v{color:var(--accent)}
 .bars .b em{font:500 11px/1 var(--font-body);font-style:normal;color:var(--hero-muted)}
 .bars .b.now em{font-weight:600;color:var(--hero-fg)}
 
@@ -666,6 +668,15 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
     el.textContent = v ? v.text : '';
   }
 
+  // Số tiền gọn trên đầu cột: 653k, 45k, 1,2tr
+  function shortMoney(n) {
+    if (!n) return '';
+    if (n < 1000) return String(Math.round(n / 100) / 10).replace('.', ',') + 'k';
+    if (n < 999500) return Math.round(n / 1000) + 'k';
+    const m = Math.round(n / 100000) / 10;
+    return String(m).replace('.', ',') + 'tr';
+  }
+
   function last7(now) {
     const out = [];
     for (let i = 6; i >= 0; i--) {
@@ -785,7 +796,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
       $('weekSum').innerHTML = numHTML(total);
       $('bars').setAttribute('aria-label', 'Chi tiêu 7 ngày gần nhất, tổng ' + nf.format(total) + ' đồng');
       $('bars').classList.toggle('grow', !barsAnimated);
-      $('bars').innerHTML = days.map((d, i) => '<button type="button" class="b' + (d.now ? ' now' : '') + '" data-k="' + d.k + '" aria-label="' + d.wd + ' ' + Number(d.k.slice(8)) + '/' + Number(d.k.slice(5, 7)) + ': ' + nf.format(d.sum) + ' đồng. Bấm để xem các khoản chi hôm đó"><i style="--d:' + i + ';height:' + (d.sum ? Math.max(6, Math.round(d.sum / max * 56)) : 4) + 'px"></i><em>' + d.wd + '</em></button>').join('');
+      $('bars').innerHTML = days.map((d, i) => '<button type="button" class="b' + (d.now ? ' now' : '') + '" data-k="' + d.k + '" aria-label="' + d.wd + ' ' + Number(d.k.slice(8)) + '/' + Number(d.k.slice(5, 7)) + ': ' + nf.format(d.sum) + ' đồng. Bấm để xem các khoản chi hôm đó"><span class="v" aria-hidden="true">' + shortMoney(d.sum) + '</span><i style="--d:' + i + ';height:' + (d.sum ? Math.max(6, Math.round(d.sum / max * 56)) : 4) + 'px"></i><em>' + d.wd + '</em></button>').join('');
       barsAnimated = true;
     } else {
       setVs('wkVs', null);
